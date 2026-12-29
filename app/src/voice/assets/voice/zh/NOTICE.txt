@@ -1,0 +1,15 @@
+sherpa-onnx 中文流式语音识别模型（voice 风味内置）
+=====================================================================
+
+模型：sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01
+文件：model.int8.onnx、tokens.txt（由 tools/fetch_voice_assets.py 下载并校验后写入）
+来源：https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+许可：Apache License 2.0（模型权重与运行时均为 Apache-2.0，原始模型卡见官方发布页）
+
+运行时：sherpa-onnx 2.0.1 Android AAR（Apache License 2.0）
+来源：https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1
+
+说明：
+- 模型随 voice 风味安装包只读分发，应用不联网更新、不上传音频；
+- 识别在应用进程内完成，音频只在内存中经过识别引擎，不落盘、不保存录音文件；
+- 本目录文件仅用于 voice 风味；standard 风味不打包这些文件。

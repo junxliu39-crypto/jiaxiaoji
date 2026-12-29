@@ -1,0 +1,18 @@
+*\.iml
+.gradle/
+local.properties
+.idea/
+.DS_Store
+build/
+captures/
+.externalNativeBuild
+.cxx/
+
+# 构建产物
+app/build/
+benchmark/build/
+
+# 签名材料不入库（参见 docs/设计方案.md 13.2）
+keystore.properties
+*.jks
+*.keystore

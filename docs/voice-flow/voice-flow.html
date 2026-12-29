@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>青瓷记账 · 语音记账完整链路（v2.25）</title>
+<style>
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #E9F0EC; color: #16211D;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif; }
+  button { font-family: inherit; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    background:
+      radial-gradient(900px 620px at 88% -12%, #D3E8E0 0%, rgba(211,232,224,0) 62%),
+      radial-gradient(720px 720px at 4% 112%, #D9EAE3 0%, rgba(217,234,227,0) 58%),
+      linear-gradient(150deg, #F4F8F5 0%, #E9F0EC 52%, #EDF3EF 100%); }
+  #stage::before { content: ""; position: absolute; left: -160px; top: -220px; width: 640px; height: 640px; border-radius: 50%;
+    border: 1px solid rgba(46,125,107,.10); }
+  #stage::after { content: ""; position: absolute; right: -200px; bottom: -280px; width: 760px; height: 760px; border-radius: 50%;
+    border: 1px solid rgba(46,125,107,.09); }
+
+  /* ---------------- 左栏 ---------------- */
+  #left { position: absolute; left: 64px; top: 46px; width: 462px; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .logo { width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(140deg, #2E7D6B, #245F53);
+    display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px;
+    box-shadow: 0 7px 16px rgba(36,95,83,.26); }
+  .brand small { font-size: 13.5px; color: #5E7069; letter-spacing: .06em; font-weight: 600; }
+  #left h1 { font-size: 42px; line-height: 1.18; margin: 18px 0 9px; letter-spacing: .01em; font-weight: 800; }
+  #left .sub { font-size: 14.5px; line-height: 1.62; color: #5A6C65; margin: 0; }
+  .tagrow { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .tag { font-size: 12px; font-weight: 600; color: #245F53; background: #E2F1EC; border: 1px solid #CBE4DA;
+    padding: 5px 10px; border-radius: 999px; }
+  #steps { margin-top: 26px; }
+  .step { display: flex; align-items: center; gap: 12px; padding: 9px 11px; border-radius: 14px; margin-bottom: 5px;
+    border: 1px solid transparent; opacity: .5; transition: all .35s ease; }
+  .step .num { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 1px solid #D6E3DD;
+    font-size: 13px; font-weight: 700; display: grid; place-items: center; color: #5E7069; flex: none; transition: all .3s; }
+  .step .st { font-size: 15.5px; font-weight: 700; line-height: 1.25; }
+  .step .sd { font-size: 12px; color: #6B7A74; margin-top: 2px; line-height: 1.3; }
+  .step .tick { margin-left: auto; color: #2E7D6B; opacity: 0; transition: opacity .3s; display: flex; }
+  .step.active { opacity: 1; background: rgba(255,255,255,.92); border-color: #CFE3DB;
+    box-shadow: 0 12px 28px rgba(36,95,83,.10); transform: translateX(3px); }
+  .step.active .num { background: #2E7D6B; color: #fff; border-color: #2E7D6B; box-shadow: 0 4px 10px rgba(46,125,107,.34); }
+  .step.done { opacity: .92; }
+  .step.done .num { background: #E2F1EC; color: #2E7D6B; border-color: #BFE0D5; }
+  .step.done .tick { opacity: 1; }
+  .left-foot { margin-top: 18px; font-size: 12px; color: #7D8E88; line-height: 1.6; padding-left: 4px; }
+
+  /* ---------------- 手机外壳 ---------------- */
+  #flavorTag { position: absolute; left: 550px; top: 14px; width: 452px; text-align: center; z-index: 6; }
+  #flavorTag span { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: #3F5A52;
+    background: rgba(255,255,255,.78); border: 1px solid #D4E4DD; padding: 5px 12px; border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(36,95,83,.06); transition: all .3s; }
+  #flavorTag span i { width: 6px; height: 6px; border-radius: 50%; background: #2E7D6B; display: block; }
+  #flavorTag.warn span { color: #7A5416; border-color: #EBD6B2; background: #FFF8EA; }
+  #flavorTag.warn span i { background: #D98A1F; }
+
+  #phoneWrap { position: absolute; left: 552px; top: 54px; width: 432px; height: 912px;
+    transform: scale(1.035); transform-origin: top left; z-index: 8; }
+  #phone { width: 432px; height: 912px; padding: 10px; border-radius: 58px;
+    background: linear-gradient(160deg, #1E2E29, #0B1310 70%);
+    box-shadow: 0 44px 90px rgba(15,35,29,.34), 0 10px 24px rgba(15,35,29,.24), inset 0 0 0 1.5px rgba(255,255,255,.09); }
+  #screen { position: relative; width: 412px; height: 892px; border-radius: 48px; overflow: hidden; background: #F4F7F5; }
+
+  /* 状态栏 */
+  .statusbar { position: absolute; left: 0; right: 0; top: 0; height: 30px; padding: 8px 24px 0; display: flex;
+    align-items: center; justify-content: space-between; z-index: 56; pointer-events: none; font-size: 12px; font-weight: 700; color: #16211D; }
+  .sbr { display: flex; align-items: center; gap: 5px; }
+  .sig { display: flex; align-items: flex-end; gap: 1.6px; height: 10px; }
+  .sig i { width: 2.6px; background: #16211D; border-radius: 1px; display: block; }
+  .sig i:nth-child(1){height: 4px} .sig i:nth-child(2){height: 6px} .sig i:nth-child(3){height: 8px} .sig i:nth-child(4){height: 10px}
+  .bat { width: 20px; height: 10px; border: 1.4px solid #16211D; border-radius: 3px; padding: 1.3px; }
+  .bat b { display: block; height: 100%; width: 78%; background: #16211D; border-radius: 1px; }
+  .homebar { position: absolute; left: 50%; bottom: 7px; width: 118px; height: 4px; margin-left: -59px; border-radius: 2px;
+    background: rgba(22,33,29,.28); z-index: 110; }
+
+  /* ---------------- 明细页 ---------------- */
+  #bills { position: absolute; inset: 0; padding-top: 30px; display: flex; flex-direction: column; background: #F4F7F5; }
+  .b-top { height: 50px; margin: 2px 8px 0 16px; display: flex; align-items: center; flex: none; }
+  .b-ledger { flex: 1; display: flex; align-items: center; gap: 3px; font-size: 20px; font-weight: 700; letter-spacing: .01em; }
+  .b-ledger svg { color: #6B7A74; }
+  .b-ic { width: 44px; height: 44px; display: grid; place-items: center; color: #6B7A74; flex: none; }
+  .b-search { margin: 4px 20px 0; height: 42px; display: flex; align-items: center; gap: 8px; flex: none; }
+  .searchbox { flex: 1; height: 40px; border-radius: 20px; background: #EEF3F0; display: flex; align-items: center; gap: 8px;
+    padding: 0 14px; color: #95A39D; font-size: 13px; }
+  .b-filter { width: 40px; height: 40px; border-radius: 12px; background: #EEF3F0; display: grid; place-items: center; color: #6B7A74; }
+  .b-month { height: 42px; margin: 2px 10px 0; display: flex; align-items: center; justify-content: space-between; flex: none; }
+  .b-month .arrow { width: 44px; height: 42px; display: grid; place-items: center; color: #16211D; }
+  .b-month .arrow.dim { opacity: .3; }
+  .b-month .mlabel { font-size: 15px; font-weight: 700; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+  .b-month .mchev { transform: rotate(90deg); opacity: .55; margin-top: 1px; }
+  .hero { margin: 8px 20px 10px; padding: 15px 20px 15px; border-radius: 22px; flex: none;
+    background: linear-gradient(135deg, #2E7D6B 0%, #245F53 100%); color: #fff;
+    box-shadow: 0 14px 28px rgba(36,95,83,.22); }
+  .hero .h-lbl { font-size: 12px; color: rgba(255,255,255,.82); font-weight: 500; }
+  .hero .h-amt { font-size: 30px; font-weight: 700; line-height: 1.25; margin-top: 3px; letter-spacing: .01em; font-feature-settings: "tnum"; }
+  .hero .h-row { display: flex; margin-top: 12px; }
+  .hero .h-col { flex: 1; }
+  .hero .h-cl { font-size: 11px; color: rgba(255,255,255,.78); }
+  .hero .h-cv { font-size: 15px; font-weight: 600; margin-top: 2px; font-feature-settings: "tnum"; }
+  #billList { flex: 1; overflow: hidden; padding: 0 20px; min-height: 0; }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 2px 6px; }
+  .day-head .dl { font-size: 12.5px; font-weight: 700; color: #3C4E47; }
+  .day-head .ds { font-size: 11.5px; color: #6B7A74; font-feature-settings: "tnum"; }
+  .day-card { background: #fff; border-radius: 18px; overflow: hidden; margin-bottom: 9px;
+    box-shadow: 0 4px 14px rgba(22,33,29,.045); border: 1px solid rgba(226,233,228,.7); }
+  .txn { display: flex; align-items: center; gap: 11px; padding: 9px 14px; position: relative; }
+  .txn + .txn::before { content: ""; position: absolute; left: 63px; right: 14px; top: 0; height: 1px; background: #EEF2EF; }
+  .txn .t-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+  .txn .t-main { flex: 1; min-width: 0; }
+  .txn .t-name { font-size: 14.5px; font-weight: 600; color: #16211D; line-height: 1.25; }
+  .txn .t-sub { font-size: 11.5px; color: #6B7A74; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txn .t-amt { font-size: 14.5px; font-weight: 700; color: #16211D; font-feature-settings: "tnum"; flex: none; }
+  .txn.flash { animation: rowFlash 2.6s ease-out both; }
+  @keyframes rowFlash {
+    0% { background: #CBE8DE; }
+    18% { background: #DDF1EA; }
+    100% { background: transparent; }
+  }
+  .txn.flash .t-name::after { content: "新"; font-size: 10px; font-weight: 700; color: #2E7D6B; background: #E2F1EC;
+    border-radius: 5px; padding: 1px 4px; margin-left: 6px; vertical-align: 1.5px; }
+  .b-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 122px; pointer-events: none; z-index: 12;
+    background: linear-gradient(to top, #F4F7F5 0%, rgba(244,247,245,.96) 40%, rgba(244,247,245,0) 100%); }
+  .b-fab-row { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; align-items: center; justify-content: center;
+    gap: 12px; z-index: 20; }
+  .voice-fab { height: 56px; border-radius: 18px; background: #D2EDE4; color: #0F3A30; display: flex; align-items: center;
+    gap: 7px; padding: 0 18px; font-size: 14.5px; font-weight: 700; box-shadow: 0 9px 20px rgba(36,95,83,.18);
+    transition: transform .12s ease, filter .12s ease; }
+  .voice-fab.pressed, .add-fab.pressed { transform: scale(.94); filter: brightness(.96); }
+  .add-fab { width: 56px; height: 56px; border-radius: 50%; background: #2E7D6B; color: #fff; display: grid;
+    place-items: center; box-shadow: 0 9px 20px rgba(46,125,107,.36); transition: transform .12s ease; }
+
+  /* ---------------- 记一笔页 ---------------- */
+  #editor { position: absolute; inset: 0; z-index: 30; background: #F4F7F5; padding-top: 30px;
+    display: flex; flex-direction: column; transform: translateX(100%); transition: transform .34s cubic-bezier(.22,.8,.24,1); }
+  #editor.show { transform: translateX(0); }
+  .ed-top { height: 52px; flex: none; display: flex; align-items: center; padding: 0 5px; }
+  .ed-side { width: 48px; height: 48px; display: grid; place-items: center; flex: none; }
+  .ed-side.close { color: #16211D; }
+  .ed-side.ok { color: #2E7D6B; transition: color .2s, opacity .2s; }
+  .ed-side.ok.off { color: #6B7A74; opacity: .38; }
+  .ed-title { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
+  .voice-btn { height: 48px; min-width: 64px; display: flex; align-items: center; justify-content: center; padding: 0 3px; flex: none; }
+  .voice-pill { height: 36px; border-radius: 18px; background: #D2EDE4; color: #2E7D6B; display: flex; align-items: center;
+    gap: 4px; padding: 0 11px; font-size: 12.5px; font-weight: 700; }
+  .seg { display: flex; background: #EEF3F0; border-radius: 14px; padding: 3px; margin: 4px 16px 0; flex: none; }
+  .seg span { flex: 1; height: 42px; display: grid; place-items: center; border-radius: 11px; font-size: 14px; color: #6B7A74; }
+  .seg span.on { background: #fff; color: #2E7D6B; font-weight: 700; box-shadow: 0 2px 6px rgba(22,33,29,.07); }
+  .ed-amt { flex: none; padding: 7px 16px 0; text-align: center; }
+  .amt-line { display: flex; justify-content: center; align-items: baseline; gap: 3px; }
+  .amt-cur { font-size: 19px; font-weight: 600; color: #6B7A74; }
+  .amt-val { font-size: 38px; line-height: 46px; font-weight: 600; letter-spacing: .01em; font-feature-settings: "tnum"; }
+  .amt-val.dim { color: #6B7A74; opacity: .55; }
+  .amt-hint { min-height: 18px; font-size: 11.5px; color: #6B7A74; opacity: .82; margin-top: 2px; }
+  #edScroll { flex: 1; min-height: 0; padding: 3px 14px 0; overflow: hidden; }
+  .cat-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; height: 22px; }
+  .cat-head .ch { font-size: 13.5px; font-weight: 700; }
+  #catNote { font-size: 11.5px; color: #2E7D6B; font-weight: 600; opacity: 0; transition: opacity .2s; }
+  #catNote.show { opacity: 1; }
+  #catGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px 2px; margin-top: 2px; }
+  .tile { display: flex; flex-direction: column; align-items: center; padding: 3px 0; position: relative; }
+  .tile .ico-box { width: 40px; height: 40px; border-radius: 13px; background: #EEF3F0; display: grid; place-items: center;
+    color: var(--c); transition: all .18s ease; }
+  .tile .lbl { font-size: 11.5px; line-height: 15px; margin-top: 3px; color: #6B7A74; }
+  .tile.sel .ico-box { background: #2E7D6B; color: #fff; box-shadow: 0 5px 12px rgba(46,125,107,.32); }
+  .tile.sel .lbl { color: #2E7D6B; font-weight: 700; }
+  .tile.add .ico-box { background: transparent; border: 1.3px dashed #C3D1CB; color: #6B7A74; }
+  .meta-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: nowrap; }
+  .pill { height: 34px; border-radius: 10px; background: #EEF3F0; padding: 0 10px; display: flex; align-items: center; gap: 5px;
+    white-space: nowrap; flex: none; position: relative; transition: background .2s, box-shadow .2s; }
+  .pill .pl { font-size: 10.5px; color: #6B7A74; }
+  .pill .pv { font-size: 12.5px; font-weight: 600; color: #16211D; }
+  .pill.spot, .note-row.spot, .amt-box.spot, .tile.spot .ico-box { box-shadow: 0 0 0 2.5px rgba(46,125,107,.35); }
+  .tile.spot .ico-box { background: #CFE9E0; color: #1E6A59; }
+  .tile.sel.spot .ico-box { background: #2E7D6B; color: #fff; }
+  .amt-box.spot { border-radius: 12px; box-shadow: 0 0 0 2.5px rgba(46,125,107,.25); }
+  .note-row { margin-top: 8px; height: 40px; border-radius: 12px; background: #EEF3F0; display: flex; align-items: center;
+    padding: 0 8px 0 12px; gap: 8px; transition: box-shadow .2s; }
+  .note-row .ntext { flex: 1; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-row .ntext.ph { color: #95A39D; }
+  .note-row .camic { color: #6B7A74; display: grid; place-items: center; width: 30px; height: 30px; }
+  .receipt { margin-top: 8px; height: 52px; border-radius: 14px; background: #fff; border: 1px solid #E2E9E4;
+    display: flex; align-items: center; gap: 10px; padding: 0 10px; }
+  .receipt .r-ico { width: 34px; height: 34px; border-radius: 11px; background: #D2EDE4; color: #2E7D6B; display: grid; place-items: center; flex: none; }
+  .receipt .r-main { flex: 1; min-width: 0; }
+  .receipt .r-title { font-size: 13px; font-weight: 600; line-height: 1.2; }
+  .receipt .r-sub { font-size: 11px; color: #6B7A74; margin-top: 2px; }
+  .receipt .r-btns { display: flex; gap: 5px; }
+  .receipt .r-btn { height: 30px; padding: 0 10px; border-radius: 9px; background: #EEF3F0; color: #2E7D6B;
+    font-size: 11.5px; font-weight: 600; display: grid; place-items: center; }
+  .keypad { flex: none; padding: 6px 12px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .key { height: 46px; border-radius: 12px; background: #fff; border: 1px solid #EBF1ED; display: grid; place-items: center;
+    font-size: 18px; font-weight: 600; font-feature-settings: "tnum"; color: #16211D; transition: transform .1s, background .15s; }
+  .key.fn { color: #6B7A74; }
+  .key.op { background: #E6F1EC; color: #2E7D6B; border-color: #DCEBE4; font-size: 19px; }
+  .key.save { background: #2E7D6B; color: #fff; border: none; font-size: 15px; box-shadow: 0 6px 14px rgba(46,125,107,.28); }
+  .key.save.off { background: #B8CBC4; box-shadow: none; color: #F1F6F4; }
+  .key.pressed { transform: scale(.93); background: #E2EFEA; }
+  .key.save.pressed { background: #256456; }
+
+  /* 通用 Snackbar */
+  .snack { position: absolute; left: 12px; right: 12px; background: #1C2A25; color: #fff; border-radius: 11px;
+    padding: 11px 14px; font-size: 12.5px; line-height: 1.5; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 12px 26px rgba(0,0,0,.24); opacity: 0; transform: translateY(10px); pointer-events: none;
+    transition: opacity .22s ease, transform .22s ease; z-index: 76; }
+  .snack.show { opacity: 1; transform: translateY(0); }
+  .snack .msg { flex: 1; }
+  .snack .action { color: #9AD9C9; font-weight: 700; font-size: 13px; flex: none; padding: 2px 4px; }
+  #billsSnack { bottom: 100px; }
+  #editorSnack { bottom: 242px; }
+
+  /* 语音遮罩 */
+  #voiceOverlay { position: absolute; inset: 0; z-index: 60; background: rgba(8,16,13,.55); display: flex;
+    align-items: center; justify-content: center; padding: 0 28px; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  #voiceOverlay.show { opacity: 1; }
+  .v-card { width: 100%; border-radius: 24px; background: #fff; padding: 22px 20px 10px; display: flex; flex-direction: column;
+    align-items: center; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.28); transform: scale(.97); transition: transform .2s ease; }
+  #voiceOverlay.show .v-card { transform: scale(1); }
+  .v-mic { width: 52px; height: 52px; border-radius: 50%; background: #D2EDE4; color: #2E7D6B; display: grid; place-items: center; }
+  .v-title { font-size: 17px; font-weight: 700; margin-top: 11px; }
+  .v-text { min-height: 58px; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 23px;
+    color: #16211D; margin-top: 5px; padding: 0 2px; }
+  .v-text.empty { color: #95A39D; font-size: 13.5px; }
+  .wave { display: flex; align-items: center; width: 100%; height: 40px; margin-top: 2px; }
+  .wave i { flex: 1; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .wave b { display: block; width: 42%; border-radius: 3px; height: 16%; background: #C7D3CE; transform-origin: center; }
+  #voiceOverlay.live .wave b { background: #2E7D6B; animation: wavePulse .82s ease-in-out infinite alternate; animation-delay: var(--d); }
+  @keyframes wavePulse { 0% { height: 14%; } 100% { height: var(--h); } }
+  .v-prog { width: 100%; height: 4px; border-radius: 2px; background: #EEF3F0; overflow: hidden; margin-top: 12px; }
+  .v-prog i { display: block; height: 100%; width: 2%; border-radius: 2px; background: #2E7D6B; transition: width .18s linear, background .3s; }
+  .v-prog.warn i { background: #DD8A1E; }
+  .v-hint { font-size: 12px; color: #6B7A74; margin-top: 8px; line-height: 1.4; }
+  .v-stop { margin-top: 9px; width: 100%; height: 48px; border-radius: 12px; background: #2E7D6B; color: #fff; font-size: 15px;
+    font-weight: 600; display: grid; place-items: center; box-shadow: 0 6px 14px rgba(46,125,107,.28);
+    transition: transform .1s, background .1s; }
+  .v-stop.pressed { transform: scale(.97); background: #256456; }
+  .v-cancel { height: 42px; display: grid; place-items: center; color: #6B7A74; font-size: 14px; padding: 0 18px; }
+  .hide { display: none !important; }
+
+  /* 权限弹窗 */
+  #permDialog { position: absolute; inset: 0; z-index: 90; background: rgba(0,0,0,.4); display: flex; align-items: center;
+    justify-content: center; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+  #permDialog.show { opacity: 1; }
+  .perm-card { width: 314px; background: #fff; border-radius: 26px; overflow: hidden; text-align: center; padding-top: 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.32); transform: scale(.95); transition: transform .22s ease; }
+  #permDialog.show .perm-card { transform: scale(1); }
+  .perm-icon { width: 46px; height: 46px; border-radius: 50%; background: #E2F1EC; color: #2E7D6B; display: grid;
+    place-items: center; margin: 0 auto; }
+  .perm-title { font-size: 16px; font-weight: 700; line-height: 1.38; margin: 12px 22px 0; }
+  .perm-body { font-size: 12.5px; line-height: 1.58; color: #6B7A74; margin: 8px 24px 14px; }
+  .perm-opt { height: 50px; display: flex; align-items: center; justify-content: center; font-size: 14.5px; font-weight: 700;
+    color: #2E7D6B; border-top: 1px solid #EEF3F0; transition: background .12s; }
+  .perm-opt.pressed { background: #E9F4F0; }
+  .perm-opt.deny { color: #6B7A74; font-weight: 500; }
+
+  /* 指针与涟漪 */
+  #pointer { position: absolute; left: 206px; top: 500px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+    background: rgba(22,33,29,.42); border: 2px solid rgba(255,255,255,.96); box-shadow: 0 5px 14px rgba(0,0,0,.32);
+    z-index: 130; opacity: 0; pointer-events: none;
+    transition: left .42s cubic-bezier(.3,.7,.3,1), top .42s cubic-bezier(.3,.7,.3,1), transform .11s ease, opacity .22s; }
+  #pointer.show { opacity: 1; }
+  #pointer.tap { transform: scale(.8); background: rgba(46,125,107,.55); }
+  .ripple { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+    border: 2px solid rgba(46,125,107,.7); background: rgba(46,125,107,.18); z-index: 129; pointer-events: none;
+    animation: ripple .58s ease-out forwards; }
+  @keyframes ripple { 0% { transform: scale(.55); opacity: .9; } 100% { transform: scale(2.7); opacity: 0; } }
+
+  /* ---------------- 右栏 ---------------- */
+  #right { position: absolute; left: 1086px; top: 48px; width: 774px; height: 936px; z-index: 5; }
+  .rp-top { display: flex; align-items: center; justify-content: space-between; height: 34px; }
+  #kicker { font-size: 12.5px; letter-spacing: .14em; color: #2E7D6B; font-weight: 800; }
+  #ledgerChip { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 6px 12px;
+    border-radius: 999px; background: #fff; border: 1px solid #DAE7E1; color: #5E7069; transition: all .3s ease;
+    box-shadow: 0 4px 12px rgba(36,95,83,.05); }
+  #ledgerChip i { width: 7px; height: 7px; border-radius: 50%; background: #A3B3AD; display: block; transition: background .3s; }
+  #ledgerChip.on { background: #E2F1EC; border-color: #BEDFD3; color: #1E6A59; }
+  #ledgerChip.on i { background: #2E7D6B; }
+  #rpBody { transition: opacity .22s ease, transform .22s ease; }
+  #rpBody.out { opacity: 0; transform: translateY(7px); }
+  #rpTitle { font-size: 33px; line-height: 1.22; font-weight: 800; letter-spacing: .01em; margin: 12px 0 9px; }
+  #rpLead { font-size: 16px; line-height: 1.68; color: #465750; margin: 0 0 16px; }
+  #rpLead b { color: #1F5C4E; }
+  .pcard { background: rgba(255,255,255,.86); border: 1px solid rgba(207,224,217,.8); border-radius: 18px; padding: 14px 20px 13px;
+    margin-bottom: 12px; box-shadow: 0 10px 26px rgba(36,95,83,.055); }
+  .pcard h3 { display: flex; align-items: center; gap: 7px; font-size: 12.5px; letter-spacing: .1em; color: #2E7D6B;
+    margin: 0 0 7px; font-weight: 800; }
+  .pcard ul { margin: 0; padding: 0; list-style: none; }
+  .pcard li { font-size: 14.5px; line-height: 1.52; color: #23322D; padding-left: 19px; position: relative; margin: 5px 0; }
+  .pcard li::before { content: ""; position: absolute; left: 2px; top: 8.5px; width: 5.5px; height: 5.5px; border-radius: 50%;
+    background: #2E7D6B; opacity: .6; }
+  .pcard.try { background: rgba(244,251,248,.92); border-color: #CBE4DA; }
+  .pcard.try li { padding-left: 23px; }
+  .pcard.try li::before { content: ""; left: 2px; top: 7.5px; width: 11px; height: 6px; border-radius: 0; background: transparent;
+    border-left: 2px solid #2E7D6B; border-bottom: 2px solid #2E7D6B; transform: rotate(-45deg); opacity: .85; }
+  #rpNote { border-radius: 14px; padding: 11px 14px; font-size: 13.5px; line-height: 1.58; display: flex; gap: 9px; align-items: flex-start;
+    transition: all .25s ease; }
+  #rpNote .ni { flex: none; margin-top: 1px; display: flex; }
+  #rpNote.info { background: #EAF4F0; border: 1px solid #CDE3DA; color: #25544A; }
+  #rpNote.warn { background: #FFF7E8; border: 1px solid #F0DAB4; color: #7A5416; }
+  #rpNote.ok { background: #E9F6EF; border: 1px solid #C6E5D4; color: #1D5F46; }
+  .rp-list li { margin: 6px 0 !important; }
+  .pcard.check li { padding-left: 25px; margin: 7px 0 !important; }
+  .pcard.check li::before { content: ""; left: 1px; top: 3px; width: 12px; height: 12px; border-radius: 4px;
+    border: 1.6px solid #9CBFB3; background: #fff; opacity: 1; }
+  .flowcard { margin-top: 12px; background: rgba(255,255,255,.72); border: 1px solid rgba(207,224,217,.7); border-radius: 16px;
+    padding: 11px 18px 10px; box-shadow: 0 8px 22px rgba(36,95,83,.04); }
+  .flow-title { font-size: 11px; letter-spacing: .12em; color: #5E7069; font-weight: 800; margin-bottom: 8px; }
+  .flow { display: flex; align-items: flex-start; }
+  .fnode { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; transition: opacity .3s; }
+  .fnode i { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #C9D8D2; background: #fff; display: grid;
+    place-items: center; font-style: normal; font-size: 11.5px; font-weight: 800; color: #7D8E88; transition: all .3s; }
+  .fnode span { font-size: 11.5px; line-height: 1.35; color: #7D8E88; transition: color .3s; padding: 0 2px; }
+  .flow em { flex: 0 0 22px; height: 1.5px; background: #D5E2DC; margin-top: 11px; border-radius: 1px; }
+  .fnode.done i { background: #E2F1EC; border-color: #A9D3C5; color: #2E7D6B; }
+  .fnode.done span { color: #45645B; }
+  .fnode.active i { background: #2E7D6B; border-color: #2E7D6B; color: #fff; box-shadow: 0 0 0 4px rgba(46,125,107,.16); }
+  .fnode.active span { color: #1E5A4D; font-weight: 700; }
+  .fnode.blocked i { background: #FFF4E2; border-color: #E5B96E; color: #A56712; box-shadow: 0 0 0 4px rgba(221,138,30,.14); }
+  .fnode.blocked span { color: #8A5A12; font-weight: 700; }
+  .fnode.locked i { background: #F1F5F3; border-style: dashed; color: #A8B6B0; }
+  .fnode.locked span { color: #9AA9A3; }
+
+  /* ---------------- 底部时间轴 ---------------- */
+  #timeline { position: absolute; left: 64px; right: 64px; bottom: 18px; height: 44px; display: flex; align-items: flex-end; gap: 18px; z-index: 5; }
+  #tlSegs { flex: 1; display: flex; gap: 5px; align-items: flex-end; }
+  .tl-seg { position: relative; padding-top: 13px; font-size: 11px; color: #73857E; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; transition: color .3s; height: 30px; }
+  .tl-seg .bar { position: absolute; left: 0; right: 0; top: 0; height: 5px; border-radius: 3px; background: #D5E3DD; overflow: hidden; }
+  .tl-seg .bar i { display: block; height: 100%; width: 0%; background: #2E7D6B; border-radius: 3px; }
+  .tl-seg.active { color: #1D5A4C; font-weight: 800; }
+  .tl-seg.done { color: #4D6A61; }
+  .tl-seg.done .bar { background: #9CC5B8; }
+  #clock { width: 104px; text-align: right; font-size: 12.5px; color: #5E7069; font-feature-settings: "tnum"; font-weight: 600; padding-bottom: 7px; }
+
+  /* 播放门（非录制模式） */
+  #gate { position: absolute; inset: 0; z-index: 300; background: rgba(233,240,236,.86); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
+  #gate.show { display: flex; }
+  #gate button { border: none; cursor: pointer; height: 58px; padding: 0 30px; border-radius: 18px; background: #2E7D6B; color: #fff;
+    font-size: 18px; font-weight: 700; box-shadow: 0 14px 30px rgba(36,95,83,.3); }
+  #gate p { margin: 0; font-size: 14px; color: #48605A; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- 左栏 -->
+  <aside id="left">
+    <div class="brand">
+      <div class="logo">青</div>
+      <small>青瓷记账 · 语音记账完整链路</small>
+    </div>
+    <h1>语音记账<br>从入口到入账</h1>
+    <p class="sub">对着设备逐步做实操对照。核心只有一句：<b>语音只预填，你点「保存」才入账。</b></p>
+    <div class="tagrow">
+      <span class="tag">v2.25</span>
+      <span class="tag">全程离线 · 无网络权限</span>
+      <span class="tag" id="durTag">约 75 秒</span>
+    </div>
+    <div id="steps"></div>
+    <div class="left-foot">画面为按 Compose 实现还原的模拟界面，用于对照操作路径与文案；<br>权限弹窗、状态栏等系统样式以真机为准。</div>
+  </aside>
+
+  <!-- 风味标签 -->
+  <div id="flavorTag"><span><i></i><b id="flavorText">voice 调试包 · 内置离线模型（arm64）</b></span></div>
+
+  <!-- 手机 -->
+  <div id="phoneWrap">
+    <div id="phone">
+      <div id="screen">
+        <div class="statusbar">
+          <span>15:02</span>
+          <span class="sbr">
+            <span class="sig"><i></i><i></i><i></i><i></i></span>
+            <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="#16211D" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0M4 6.8a6 6 0 0 1 8 0"/><circle cx="8" cy="9.8" r="1" fill="#16211D" stroke="none"/></svg>
+            <span class="bat"><b></b></span>
+          </span>
+        </div>
+
+        <!-- 明细页 -->
+        <section id="bills">
+          <div class="b-top">
+            <div class="b-ledger">日常账本 <span id="ledgerChev"></span></div>
+            <div class="b-ic" id="bicPie"></div>
+            <div class="b-ic" id="bicTarget"></div>
+            <div class="b-ic" id="bicUser"></div>
+          </div>
+          <div class="b-search">
+            <div class="searchbox"><span id="sIcon"></span><span>搜索备注、分类、金额</span></div>
+            <div class="b-filter" id="fIcon"></div>
+          </div>
+          <div class="b-month">
+            <div class="arrow" id="mPrev"></div>
+            <div class="mlabel"><span>2026年12月</span><span class="chev dim" id="mChev"></span></div>
+            <div class="arrow dim" id="mNext"></div>
+          </div>
+          <div class="hero">
+            <div class="h-lbl">本月支出</div>
+            <div class="h-amt" id="heroExpense">¥3,286.50</div>
+            <div class="h-row">
+              <div class="h-col"><div class="h-cl">本月收入</div><div class="h-cv" id="heroIncome">¥8,500.00</div></div>
+              <div class="h-col"><div class="h-cl">本月结余</div><div class="h-cv" id="heroBalance">¥5,213.50</div></div>
+            </div>
+          </div>
+          <div id="billList">
+            <div class="day-head"><span class="dl">12月28日 · 今天</span><span class="ds" id="todaySum">支出 ¥128.00</span></div>
+            <div class="day-card" id="todayCard"><div id="todayRows"></div></div>
+            <div class="day-head"><span class="dl">12月27日 · 昨天</span><span class="ds">支出 ¥162.50</span></div>
+            <div class="day-card" id="yesterdayCard"></div>
+            <div class="day-head"><span class="dl">12月26日</span><span class="ds">支出 ¥246.00</span></div>
+            <div class="day-card" id="dec26Card"></div>
+          </div>
+          <div class="b-fade"></div>
+          <div class="b-fab-row">
+            <div class="voice-fab" id="voiceFab"><span id="vfIcon"></span><span>语音记账</span></div>
+            <div class="add-fab" id="addFab"><span id="afIcon"></span></div>
+          </div>
+          <div class="snack" id="billsSnack"><span class="msg"></span><span class="action">撤销</span></div>
+        </section>
+
+        <!-- 记一笔页 -->
+        <section id="editor">
+          <div class="ed-top">
+            <div class="ed-side close" id="edClose"></div>
+            <div class="ed-title">记一笔</div>
+            <div class="voice-btn"><div class="voice-pill"><span id="edMicIcon"></span><span>语音</span></div></div>
+            <div class="ed-side ok off" id="edOk"></div>
+          </div>
+          <div class="seg"><span class="on">支出</span><span>收入</span><span>转账</span></div>
+          <div class="ed-amt">
+            <div class="amt-line amt-box" id="amtBox"><span class="amt-cur">¥</span><span class="amt-val dim" id="edAmount">0.00</span></div>
+            <div class="amt-hint" id="edHint">输入金额，支持 ＋ − 简单计算</div>
+          </div>
+          <div id="edScroll">
+            <div class="cat-head"><span class="ch">分类</span><span id="catNote">将新建分类「买菜」</span></div>
+            <div id="catGrid"></div>
+            <div class="meta-row">
+              <div class="pill" id="pillAccount"><span class="pl">账户</span><span class="pv">现金</span></div>
+              <div class="pill" id="pillDate"><span class="pl">日期</span><span class="pv">今天</span></div>
+              <div class="pill" id="pillTime"><span class="pl">时间</span><span class="pv">15:02</span></div>
+            </div>
+            <div class="note-row" id="noteRow">
+              <span class="ntext ph" id="edNote">备注（选填，最多 100 字）</span>
+              <span class="camic" id="noteCamIcon"></span>
+            </div>
+            <div class="receipt">
+              <div class="r-ico" id="rIcon"></div>
+              <div class="r-main">
+                <div class="r-title">收据</div>
+                <div class="r-sub">可选 · 拍照或从相册选择</div>
+              </div>
+              <div class="r-btns"><span class="r-btn">拍照</span><span class="r-btn">相册</span></div>
+            </div>
+          </div>
+          <div class="keypad" id="keypad">
+            <div class="key" data-k="7">7</div><div class="key" data-k="8">8</div><div class="key" data-k="9">9</div>
+            <div class="key fn" data-k="back" id="keyBack"></div>
+            <div class="key" data-k="4">4</div><div class="key" data-k="5">5</div><div class="key" data-k="6">6</div><div class="key op" data-k="+">＋</div>
+            <div class="key" data-k="1">1</div><div class="key" data-k="2">2</div><div class="key" data-k="3">3</div><div class="key op" data-k="_">−</div>
+            <div class="key" data-k=".">.</div><div class="key" data-k="0">0</div><div class="key op" data-k="=">＝</div>
+            <div class="key save off" data-k="save" id="keySave">保存</div>
+          </div>
+          <div class="snack" id="editorSnack"><span class="msg"></span><span class="action"></span></div>
+        </section>
+
+        <!-- 语音遮罩 -->
+        <div id="voiceOverlay">
+          <div class="v-card">
+            <div class="v-mic" id="vMic"></div>
+            <div class="v-title" id="vTitle">正在聆听</div>
+            <div class="v-text empty" id="vText">请说出记账内容，例如「买菜 5 元」</div>
+            <div class="wave" id="vWave"></div>
+            <div class="v-prog" id="vProg"><i></i></div>
+            <div class="v-hint" id="vHint">按住说话 · 松开结束 · 最长 15 秒</div>
+            <div class="v-cancel" id="vCancel">取消</div>
+          </div>
+        </div>
+
+        <!-- 系统权限弹窗（示意） -->
+        <div id="permDialog">
+          <div class="perm-card">
+            <div class="perm-icon" id="permIcon"></div>
+            <div class="perm-title">要允许「青瓷记账」录制音频吗？</div>
+            <div class="perm-body">用于离线语音记账，录音只在本机处理、不会上传。应用不申请网络权限。</div>
+            <div class="perm-opt" id="permAllow">仅在使用该应用时允许</div>
+            <div class="perm-opt" id="permOnce">仅本次允许</div>
+            <div class="perm-opt deny" id="permDeny">不允许</div>
+          </div>
+        </div>
+
+        <div class="homebar"></div>
+        <div id="pointer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右栏 -->
+  <aside id="right">
+    <div class="rp-top">
+      <span id="kicker">v2.25 · 语音记账</span>
+      <span id="ledgerChip"><i></i><span id="ledgerText">账本：未写入</span></span>
+    </div>
+    <div id="rpBody">
+      <h2 id="rpTitle"></h2>
+      <p id="rpLead"></p>
+      <div id="rpCards"></div>
+      <div id="rpNote"><span class="ni" id="rpNoteIcon"></span><span id="rpNoteText"></span></div>
+      <div class="flowcard">
+        <div class="flow-title">数据流 · 什么时候才真正写进账本</div>
+        <div class="flow">
+          <div class="fnode" data-f="0"><i>1</i><span>语音入口</span></div><em></em>
+          <div class="fnode" data-f="1"><i>2</i><span>离线识别 · 本地解析</span></div><em></em>
+          <div class="fnode" data-f="2"><i>3</i><span>预填记一笔表单</span></div><em></em>
+          <div class="fnode" data-f="3"><i>4</i><span>你点「保存」</span></div><em></em>
+          <div class="fnode" data-f="4"><i>5</i><span>写入账本</span></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 时间轴 -->
+  <div id="timeline">
+    <div id="tlSegs"></div>
+    <div id="clock">00:00 / 01:15</div>
+  </div>
+
+  <div id="gate">
+    <button id="gateBtn">▶ 播放演示</button>
+    <p>约 66 秒 · 建议全屏观看 · 录制模式下自动开始</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------------- 图标 ---------------- */
+const ICONS = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  'chev-down': '<path d="M6 9l6 6 6-6"/>',
+  'chev-left': '<path d="M15 5l-7 7 7 7"/>',
+  'chev-right': '<path d="M9 5l7 7-7 7"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  filter: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  pie: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12h8.5"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>',
+  food: '<path d="M5 4v6a2.5 2.5 0 0 0 5 0V4M7.5 4v16"/><path d="M16.5 20V4c2.2 1.6 3 4 3 7h-3"/>',
+  bus: '<rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M8 17v3M16 17v3"/><circle cx="8.5" cy="14" r="1" fill="currentColor"/><circle cx="15.5" cy="14" r="1" fill="currentColor"/>',
+  cart: '<path d="M4 5h2l2 10h10l2-7H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>',
+  basket: '<path d="M4 10h16l-2 8H6z"/><path d="M8 10l3-5M16 10l-3-5"/>',
+  home: '<path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>',
+  droplet: '<path d="M12 3.5c3 4 5.5 6.5 5.5 10a5.5 5.5 0 0 1-11 0c0-3.5 2.5-6 5.5-10z"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  gamepad: '<rect x="3.5" y="8" width="17" height="9" rx="4.5"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.6" r=".9" fill="currentColor"/><circle cx="17.6" cy="13.6" r=".9" fill="currentColor"/>',
+  pill: '<rect x="2.5" y="8.5" width="19" height="7" rx="3.5"/><path d="M12 8.5v7"/>',
+  bookopen: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-1.5-3-5-3.5-5-1.5S9 9 12 9zm0 0c1.5-3 5-3.5 5-1.5S15 9 12 9z"/>',
+  plane: '<path d="M3 13l18-7-7 18-3-7z"/>',
+  paw: '<circle cx="7" cy="9" r="2"/><circle cx="11" cy="6.5" r="2"/><circle cx="15.5" cy="7" r="2"/><circle cx="18" cy="10.5" r="1.8"/><path d="M8 17c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4c0 2-1.7 3-4.5 3s-4.5-1-4.5-3z"/>',
+  box: '<path d="M4 8l8-4 8 4-8 4z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
+  backspace: '<path d="M9 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5-6z"/><path d="M11 10l4 4M15 10l-4 4"/>',
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  receipt: '<path d="M6 3h12v18l-2.5-1.5L13 21l-2.5-1.5L8 21l-2-1.5z"/><path d="M9 8h6M9 11.5h6M9 15h4"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r="1" fill="currentColor" stroke="none"/>',
+  warn: '<path d="M12 4l8.5 15h-17z"/><path d="M12 10v4"/><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none"/>',
+  spark: '<path d="M12 3.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z"/>'
+};
+function ico(name, size = 20, sw = 1.8) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+}
+
+/* ---------------- 模拟数据 ---------------- */
+const CATS = [
+  ['餐饮', 'food', '#2E7D6B'], ['交通', 'bus', '#3B82C4'], ['购物', 'cart', '#D98C4A'], ['日用', 'basket', '#8A6FD1'],
+  ['住房', 'home', '#C96B8E'], ['水电', 'droplet', '#4AA3A3'], ['通讯', 'phone', '#7A9A3D'], ['娱乐', 'gamepad', '#D6A23D'],
+  ['医疗', 'pill', '#D96B6B'], ['学习', 'bookopen', '#5B7FD6'], ['人情', 'gift', '#C97FB0'], ['旅行', 'plane', '#5FA8A0'],
+  ['宠物', 'paw', '#B5895A'], ['其他', 'box', '#8B9A94']
+];
+const CAT_MAP = Object.fromEntries(CATS.map(c => [c[0], { icon: c[1], color: c[2] }]));
+
+const INITIAL_ROWS = {
+  today: [
+    { cat: '餐饮', time: '12:10', account: '现金', note: '和同事午饭', amount: 32.00 },
+    { cat: '交通', time: '08:40', account: '微信钱包', note: '地铁通勤', amount: 6.00 },
+    { cat: '购物', time: '10:15', account: '信用卡', note: '日用品补货', amount: 90.00 }
+  ],
+  yesterday: [
+    { cat: '餐饮', time: '19:20', account: '微信钱包', note: '外卖', amount: 32.50 },
+    { cat: '娱乐', time: '15:00', account: '支付宝', note: '电影票', amount: 90.00 },
+    { cat: '日用', time: '11:30', account: '现金', note: '纸巾', amount: 40.00 }
+  ],
+  dec26: [
+    { cat: '交通', time: '09:00', account: '储蓄卡', note: '高铁票', amount: 120.00 },
+    { cat: '餐饮', time: '12:30', account: '现金', note: '午饭', amount: 26.00 },
+    { cat: '购物', time: '20:10', account: '信用卡', note: '冬装', amount: 100.00 }
+  ]
+};
+const state = { expense: 3286.50, income: 8500.00, balance: 5213.50, todaySum: 128.00, saved: 0 };
+
+function fmtMoney(n) {
+  return '¥' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function txnRow(item, flash) {
+  const meta = CAT_MAP[item.cat] || CAT_MAP['其他'];
+  const sub = [item.time, item.account, item.note].filter(Boolean).join(' · ');
+  return `<div class="txn${flash ? ' flash' : ''}">
+    <div class="t-ico" style="background:${hexA(meta.color, .13)};color:${meta.color}">${ico(meta.icon, 20)}</div>
+    <div class="t-main"><div class="t-name">${item.cat}</div><div class="t-sub">${sub}</div></div>
+    <div class="t-amt">-${fmtMoney(item.amount)}</div>
+  </div>`;
+}
+
+/* ---------------- 构建静态界面 ---------------- */
+function buildStatic() {
+  // 明细
+  $('#ledgerChev').innerHTML = ico('chev-down', 18);
+  $('#bicPie').innerHTML = ico('pie', 22, 1.7);
+  $('#bicTarget').innerHTML = ico('target', 22, 1.7);
+  $('#bicUser').innerHTML = ico('user', 22, 1.7);
+  $('#sIcon').innerHTML = ico('search', 17);
+  $('#fIcon').innerHTML = ico('filter', 18);
+  $('#mPrev').innerHTML = ico('chev-left', 20);
+  $('#mNext').innerHTML = ico('chev-right', 20);
+  $('#mChev').innerHTML = ico('chev-right', 11);
+  $('#vfIcon').innerHTML = ico('mic', 20);
+  $('#afIcon').innerHTML = ico('plus', 24, 2);
+  $('#todayRows').innerHTML = INITIAL_ROWS.today.map(r => txnRow(r, false)).join('');
+  $('#yesterdayCard').innerHTML = INITIAL_ROWS.yesterday.map(r => txnRow(r, false)).join('');
+  $('#dec26Card').innerHTML = INITIAL_ROWS.dec26.map(r => txnRow(r, false)).join('');
+
+  // 记一笔
+  $('#edClose').innerHTML = ico('x', 22);
+  $('#edMicIcon').innerHTML = ico('mic', 16);
+  $('#edOk').innerHTML = ico('check', 22);
+  $('#noteCamIcon').innerHTML = ico('camera', 17);
+  $('#rIcon').innerHTML = ico('receipt', 18);
+  $('#keyBack').innerHTML = ico('backspace', 20);
+  $('#permIcon').innerHTML = ico('mic', 22);
+  $('#vMic').innerHTML = ico('mic', 26);
+  $('#catGrid').innerHTML = CATS.map(([name, icon, color]) =>
+    `<div class="tile" data-cat="${name}" style="--c:${color}"><div class="ico-box">${ico(icon, 22)}</div><span class="lbl">${name}</span></div>`
+  ).join('') + `<div class="tile add"><div class="ico-box">${ico('plus', 20)}</div><span class="lbl">新建</span></div>`;
+
+  // 声波 24 根
+  const heights = [34, 62, 46, 82, 58, 96, 70, 50, 88, 64, 100, 74, 52, 86, 60, 94, 68, 44, 78, 56, 90, 66, 48, 72];
+  $('#vWave').innerHTML = heights.map((h, i) =>
+    `<i><b style="--h:${h}%;--d:-${(i * 0.07).toFixed(2)}s"></b></i>`
+  ).join('');
+}
+buildStatic();
+
+/* ---------------- 步骤与脚本文案 ---------------- */
+const STEPS = [
+  ['1', '首页入口', '明细页底部「语音记账」胶囊'],
+  ['2', '按住说话', '按下即录，首次申请麦克风'],
+  ['3', '松开分析', '识别 + 解析清楚才跳转'],
+  ['4', '预填不入账', '字段回填，账本没有任何变化'],
+  ['5', '核对并保存', '点「保存」才写入，可撤销'],
+  ['6', '没说清金额', '留在首页提示重说，不跳转'],
+  ['7', '引擎不可用', '只提示原因，不发起、不回退在线']
+];
+const STEPS_HTML = STEPS.map(([n, t, d]) =>
+  `<div class="step" data-step="${n}"><div class="num">${n}</div><div><div class="st">${t}</div><div class="sd">${d}</div></div><div class="tick">${ico('check', 16, 2.2)}</div></div>`
+).join('');
+$('#steps').innerHTML = STEPS_HTML;
+
+const CHAPTERS = [
+  {
+    id: 'intro', label: '开场', dur: 4200, step: 0,
+    kicker: 'v2.25 · 语音记账',
+    title: '按住说话，说完松手；听清楚了才跳到记一笔',
+    lead: '按真机操作顺序演示 7 步。手机建议装 <b>voice 风味调试包</b>（内置离线模型，不依赖系统语音包）；片尾附 8 条验收清单，可对着设备逐条打勾。',
+    cards: [
+      { title: '三个关键点', items: [
+        '明细页底部「语音记账」胶囊：<b>按住说话、松开结束</b>（不是点一下）',
+        '松手后本机识别 + 本地解析；<b>金额解析清楚才跳转</b>记一笔并预填',
+        '核对后点「保存」才入账；没听清就留在首页提示，不会带着空金额乱跳'
+      ]}
+    ],
+    note: { type: 'info', icon: 'info', text: '本片为按 v2.25 Compose 实现还原的模拟界面动画，不是真机录屏；系统权限弹窗、状态栏等样式以你的设备为准。' },
+    ledger: { on: false, text: '账本：未写入' },
+    flow: { done: [], active: [], blocked: [] },
+    flavor: 'voice 调试包 · 内置离线模型（arm64）', flavorWarn: false
+  },
+  {
+    id: 's1', label: '1 首页入口', dur: 3600, step: 1,
+    kicker: '步骤 1 / 7 · 首页入口',
+    title: '明细页底部「语音记账」：要按住说话',
+    lead: '和圆形「＋」并排的胶囊就是语音入口。用法像对讲机：<b>按住它说话，说完松手</b>，不是点一下就结束。',
+    cards: [
+      { title: '画面里', items: [
+        '高亮明细页底部「语音记账」胶囊（麦克风图标 + 文字）',
+        '手指按在胶囊上并保持按住，这才开始录音',
+        '松手以后才进入识别与解析'
+      ]},
+      { title: '真机上重点试', kind: 'try', items: [
+        '明细页底部同时看到「语音记账」胶囊与圆形「＋」',
+        '窄屏 / 200% 字体下两者不重叠、不被系统导航条遮挡'
+      ]}
+    ],
+    note: { type: 'info', icon: 'info', text: '之前“看不到语音”：入口原本只是记一笔顶栏的小麦克风图标，而且离线引擎不可用时会被直接隐藏。' },
+    ledger: { on: false, text: '账本：未写入' },
+    flow: { done: [], active: [0], blocked: [] },
+    flavor: 'voice 调试包 · 内置离线模型（arm64）', flavorWarn: false
+  },
+  {
+    id: 's2', label: '2 按住说话', dur: 7700, step: 2,
+    kicker: '步骤 2 / 7 · 按住说话与首次授权',
+    title: '按住不放说话；首次按住先申请麦克风',
+    lead: '第一次按「语音记账」会弹系统录音权限（仅使用期间）。允许后底部提示再按住说话；按住期间全屏遮罩显示声波与实时转写，<b>手指不要松开</b>。',
+    cards: [
+      { title: '画面里', items: [
+        '首次按住 → 系统权限：点「仅在使用该应用时允许」',
+        '底部提示「已允许使用麦克风，请按住语音按钮说话，说完松手」',
+        '再次按住：出现遮罩、声波与实时文字（示例：「今天打车去机场花了45块」）'
+      ]},
+      { title: '真机上重点试', kind: 'try', items: [
+        '首次按住会弹权限；点「不允许」只提示并留在首页，不崩溃、不跳页',
+        '允许后再按住：遮罩里能实时看到转写文字、声波随音量动',
+        '一直按住不松手：最长约 15 秒会自动结束并开始识别'
+      ]}
+    ],
+    note: { type: 'warn', icon: 'shield', text: '只申请麦克风权限；应用没有 INTERNET 权限，录音与文字都不会离开本机、不会上传。' },
+    ledger: { on: false, text: '账本：未写入' },
+    flow: { done: [0], active: [1], blocked: [] },
+    flavor: 'voice 调试包 · 内置离线模型（arm64）', flavorWarn: false
+  },
+  {
+    id: 's3', label: '3 松开分析', dur: 5400, step: 3,
+    kicker: '步骤 3 / 7 · 松开、识别、解析、跳转',
+    title: '松开就识别；解析清楚才跳到记一笔',
+    lead: '松开手指后遮罩切到「正在识别…」。识别完成后由本地规则引擎解析金额 / 类型 / 分类等槽位；<b>只有解析出唯一有效金额</b>，才会自动打开记一笔页并预填。',
+    cards: [
+      { title: '画面里', items: [
+        '松手 → 遮罩短暂显示「正在识别…」',
+        '解析通过 → 遮罩关闭，记一笔页从右侧滑入',
+        '金额、分类、账户、日期、备注回填，并提示「已按语音预填，请核对后点『保存』记账」'
+      ]},
+      { title: '真机上重点试', kind: 'try', items: [
+        '松开后不需要再点「完成 / 确定」之类的按钮',
+        '松手到跳转应在 1 秒左右；voice 版首次识别会先加载模型，可能慢 1–2 秒',
+        '按住时把手指滑走或点遮罩里的「取消」：不跳转、不产生任何记录'
+      ]}
+    ],
+    note: { type: 'info', icon: 'info', text: '识别在本机完成，音频只在内存里处理；voice 版首次识别要先载入约 26 MB 模型，之后会快很多。' },
+    ledger: { on: false, text: '账本：未写入' },
+    flow: { done: [0], active: [1], blocked: [] },
+    flavor: 'voice 调试包 · 内置离线模型（arm64）', flavorWarn: false
+  },
+  {
+    id: 's4', label: '4 预填不入账', dur: 6200, step: 4,
+    kicker: '步骤 4 / 7 · 预填不入账',
+    title: '只预填表单，账本没有任何变化',
+    lead: '跳过来的记一笔页里，金额、类型、分类、账户、日期、备注已经按语音回填，并提示「已按语音预填，请核对后点『保存』记账」。<b>此时还没写入账本。</b>',
+    cards: [
+      { title: '回填结果', items: [
+        '类型：支出　金额：¥45.00',
+        '分类：交通　账户：现金　日期：今天　时间：15:02',
+        '备注：「打车去机场」（语音里的有效信息会保留）'
+      ]},
+      { title: '真机上重点试', kind: 'try', items: [
+        '回填后先别点保存，按返回看明细：<b>不应多出这一笔</b>',
+        '右上角 ✓ 变为可用；底部提示逐字对照',
+        '说「买菜 5 元」且没有该分类：分类区右上显示「将新建分类『买菜』」，保存时才真正建类'
+      ]}
+    ],
+    note: { type: 'ok', icon: 'check', text: '这是最关键的变化：识别完成后没有任何自动入账路径，也不再有「语音结果直接保存」开关。' },
+    ledger: { on: false, text: '账本：未写入' },
+    flow: { done: [0, 1], active: [2], blocked: [] },
+    flavor: 'voice 调试包 · 内置离线模型（arm64）', flavorWarn: false
+  },
+  {
+    id: 's5', label: '5 核对并保存', dur: 10000, step: 5,
+    kicker: '步骤 5 / 7 · 核对并保存',
+    title: '逐项核对后点「保存」，才真正写入账本',
+    lead: '六个字段都可以改：类型 / 金额 / 分类 / 账户 / 日期 / 备注。确认无误后点键盘右下角「保存」（或右上角 ✓），写入后回到明细页。',
+    cards: [
+      { title: '画面里', items: [
+        '依次核对金额、分类、账户、日期、备注',
+        '点键盘「保存」→ 记一笔页滑出，回到明细页',
+        '「今天」分组顶部新增「交通 · 打车去机场 −¥45.00」，本月支出 / 结余同步变化',
+        '底部 Snackbar：「已记一笔 ¥45.00　撤销」'
+      ]},
+      { title: '真机上重点试', kind: 'try', items: [
+        '保存后明细顶部出现新的一笔，汇总数字同步更新',
+        '30 秒内点「撤销」：这笔被<b>物理删除</b>（不进回收站）；随后提示「已撤销这笔记录」',
+        '再按住语音记一笔：不再弹权限，直接进入聆听'
+      ]}
+    ],
+    note: { type: 'warn', icon: 'warn', text: '「撤销」只在刚保存后的 Snackbar 显示期间有效；错过时间，可像普通流水一样在明细里删除（普通删除进回收站）。' },
+    ledger: { on: false, text: '账本：未写入' },
+    flow: { done: [0, 1, 2], active: [3], blocked: [] },
+    flavor: 'voice 调试包 · 内置离线模型（arm64）', flavorWarn: false
+  },
+  {
+    id: 's6', label: '6 没说清金额', dur: 14100, step: 6,
+    kicker: '步骤 6 / 7 · 兜底：没说清金额',
+    title: '没听清金额：留在首页提示，不会乱跳',
+    lead: '按住说一句不含金额的话（示例：「中午和同事吃饭」）。松手识别后解析不出唯一金额，页面<b>留在明细首页</b>并提示重说或手动记账，不跳转、不入账。',
+    cards: [
+      { title: '画面里', items: [
+        '按住说「中午和同事吃饭」→ 松开 → 「正在识别…」',
+        '解析没通过 → 留在明细首页，底部提示「没听清金额，请按住『语音记账』再说一次，或点『＋』手动记账」',
+        '点「＋」打开记一笔，手动输入 3、8 → 保存成功，明细新增一笔'
+      ]},
+      { title: '真机上重点试', kind: 'try', items: [
+        '没金额时不跳转、不跳空白记账页、不写入任何记录',
+        '提示文案能看清，能看懂「再说一次」或「点＋手动记账」',
+        '点「＋」仍可正常手动记账并保存',
+        '再说「买菜5元 打车10元」这类多个金额：同样留在首页，只提示原因'
+      ]}
+    ],
+    note: { type: 'info', icon: 'info', text: '「没听到金额 / 多个金额 / 金额不合法」都走同一条兜底：留在首页提示原因，不发记录；只有解析清楚才跳到记一笔。' },
+    ledger: { on: true, text: '账本：已入账 1 笔' },
+    flow: { done: [0, 1], active: [2], blocked: [] },
+    flavor: 'voice 调试包 · 内置离线模型（arm64）', flavorWarn: false
+  },
+  {
+    id: 's7', label: '7 引擎不可用', dur: 8800, step: 7,
+    kicker: '步骤 7 / 7 · 兜底：引擎不可用',
+    title: '引擎不可用：只提示原因，不发起、不回退在线',
+    lead: '标准版设备没有系统中文离线语音包（或系统低于 Android 13）时，胶囊仍然可见；按住松开后只在首页底部提示原因并保持手动记账（不弹权限、不出遮罩、不跳页）。',
+    cards: [
+      { title: '画面里（standard 版 · 无离线语音包）', items: [
+        '按住「语音记账」再松开 → 不弹权限、不出遮罩',
+        '底部 Snackbar：当前离线语音识别不可用，并说明原因与替代方案',
+        '点「＋」仍可手动输入并保存'
+      ]},
+      { title: '真机上重点试', kind: 'try', items: [
+        '不弹麦克风权限、不出现聆听遮罩、无任何网络请求',
+        '提示文案能看清：标准版需要中文离线包（Android 13+），可改用内置模型的 voice 版，或继续手动记账',
+        '直接点「＋」手动输入金额与分类仍可正常保存'
+      ]}
+    ],
+    note: { type: 'warn', icon: 'warn', text: '若你装的是 voice 版却看到此提示：多为模型文件缺失或设备非 arm64（voice 仅支持 arm64-v8a）。' },
+    ledger: { on: true, text: '账本：已入账 2 笔' },
+    flow: { done: [0], active: [], blocked: [1] },
+    flavor: 'standard 调试包 · 设备未安装中文离线语音包', flavorWarn: true
+  },
+  {
+    id: 'outro', label: '验收清单', dur: 6500, step: 8,
+    kicker: '验收清单 · 对着手机逐条打勾',
+    title: '真机上请按这 8 条走一遍',
+    lead: '带 <b>*</b> 的是本次 v2.25 改动重点：按住说话、松手结束、解析清楚才跳转。建议安装 voice 调试包验收（内置离线模型，不依赖系统语音包）。',
+    cards: [
+      { title: '真机验收清单', kind: 'check', items: [
+        '明细底部「语音记账」胶囊与「＋」并排显示、不重叠',
+        '首次<b>按住</b>「语音记账」→ 弹麦克风权限；点不允许只提示、留在首页不崩溃',
+        '<b>*</b> 允许后再次按住：出现遮罩、声波与实时文字；<b>松开即结束</b>（无需点按钮）',
+        '<b>*</b> 松手 →「正在识别…」→ 解析清楚才跳到记一笔并预填',
+        '<b>*</b> 预填后先按返回看明细：确认<b>没有</b>新增这笔',
+        '修改任意字段后点「保存」→ 明细新增、汇总更新、出现「撤销」；撤销为物理删除',
+        '<b>*</b> 说「中午和同事吃饭」这类没金额的话 → 留在首页提示，不跳转；点「＋」可手动补记',
+        '<b>*</b> 标准版无离线包 → 按住只提示原因，不出遮罩、不发起识别'
+      ]}
+    ],
+    note: { type: 'info', icon: 'info', text: '安装包：app/build/outputs/apk/voice/debug/app-voice-debug.apk（语音验收用这个）。实现说明见 docs/设计方案.md 15.29。' },
+    ledger: { on: true, text: '账本：已入账 2 笔' },
+    flow: { done: [0, 1, 2, 3], active: [4], blocked: [] },
+    flavor: '验收完成 · 按这 8 条逐项对照', flavorWarn: false
+  }
+];
+ICONS.shield = '<path d="M12 3.5l7 3v5.5c0 4.2-2.9 7.4-7 8.5-4.1-1.1-7-4.3-7-8.5V6.5z"/><path d="M9 12l2.2 2.2L15.5 10"/>';
+
+const TOTAL = CHAPTERS.reduce((a, c) => a + c.dur, 0);
+const OFFSETS = [];
+{ let acc = 0; CHAPTERS.forEach(c => { OFFSETS.push(acc); acc += c.dur; }); }
+const mmss = ms => {
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+$('#durTag').textContent = '约 ' + Math.round(TOTAL / 1000) + ' 秒';
+$('#clock').textContent = '00:00 / ' + mmss(TOTAL);
+
+/* ---------------- 时间轴 ---------------- */
+$('#tlSegs').innerHTML = CHAPTERS.map((c, i) =>
+  `<div class="tl-seg" data-i="${i}" style="flex:${c.dur} 1 0"><div class="bar"><i></i></div>${c.label}</div>`
+).join('');
+function updateTimeline(t) {
+  const elapsed = Math.max(0, Math.min(t, TOTAL));
+  CHAPTERS.forEach((c, i) => {
+    const seg = $(`.tl-seg[data-i="${i}"]`);
+    const frac = Math.max(0, Math.min(1, (elapsed - OFFSETS[i]) / c.dur));
+    seg.querySelector('.bar i').style.width = (frac * 100).toFixed(2) + '%';
+    seg.classList.toggle('active', elapsed >= OFFSETS[i] && elapsed < OFFSETS[i] + c.dur);
+    seg.classList.toggle('done', elapsed >= OFFSETS[i] + c.dur);
+  });
+  $('#clock').textContent = mmss(elapsed) + ' / ' + mmss(TOTAL);
+}
+
+/* ---------------- 右栏与步骤 ---------------- */
+let currentChapter = -1;
+function renderChapter(idx) {
+  const c = CHAPTERS[idx];
+  currentChapter = idx;
+  $('#kicker').textContent = c.kicker;
+  $('#rpTitle').textContent = c.title;
+  $('#rpLead').innerHTML = c.lead;
+  const cards = c.cards.map(card => {
+    const kindCls = card.kind === 'try' ? ' try' : (card.kind === 'check' ? ' check' : '');
+    return `<div class="pcard${kindCls}"><h3>${card.title}</h3><ul>${card.items.map(it => `<li>${it}</li>`).join('')}</ul></div>`;
+  }).join('');
+  $('#rpCards').innerHTML = cards;
+  $('#rpNote').className = c.note.type;
+  $('#rpNoteIcon').innerHTML = ico(c.note.icon === 'shield' ? 'shield' : c.note.icon, 17);
+  $('#rpNoteText').textContent = c.note.text;
+  setLedger(!!c.ledger.on, c.ledger.text);
+  applyFlow(c.flow || { done: [], active: [], blocked: [] });
+  const ft = $('#flavorTag');
+  ft.classList.toggle('warn', !!c.flavorWarn);
+  $('#flavorText').textContent = c.flavor;
+
+  $$('.step').forEach(el => {
+    const n = Number(el.dataset.step);
+    el.classList.toggle('active', idx >= 1 && idx <= 7 && n === idx);
+    el.classList.toggle('done', (idx >= 1 && idx <= 7 && n < idx) || idx === 8);
+  });
+  // 右栏切换时淡入
+  const body = $('#rpBody');
+  body.classList.add('out');
+  requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove('out')));
+}
+
+function setLedger(on, text) {
+  $('#ledgerChip').classList.toggle('on', !!on);
+  $('#ledgerText').textContent = text;
+}
+function applyFlow(flow) {
+  const done = flow.done || [], active = flow.active || [], blocked = flow.blocked || [];
+  $$('.fnode').forEach(el => {
+    const i = Number(el.dataset.f);
+    const written = done.length === 4 && active.length === 1 && active[0] === 4;
+    el.classList.toggle('done', done.includes(i) || (written && i < 4));
+    el.classList.toggle('active', active.includes(i));
+    el.classList.toggle('blocked', blocked.includes(i));
+    el.classList.toggle('locked', !done.includes(i) && !active.includes(i) && !blocked.includes(i));
+  });
+}
+
+/* ---------------- 指针动作 ---------------- */
+const screenEl = $('#screen');
+const pointer = $('#pointer');
+function centerOf(sel) {
+  const r = $(sel).getBoundingClientRect();
+  const s = screenEl.getBoundingClientRect();
+  const k = s.width / 412;
+  return { x: (r.left - s.left) / k + r.width / k / 2, y: (r.top - s.top) / k + r.height / k / 2 };
+}
+async function moveTo(sel, { dx = 0, dy = 0, wait = 440 } = {}) {
+  const p = centerOf(sel);
+  pointer.classList.add('show');
+  pointer.style.left = (p.x + dx) + 'px';
+  pointer.style.top = (p.y + dy) + 'px';
+  await sleep(wait);
+  return p;
+}
+function rippleAt(x, y) {
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.left = x + 'px';
+  r.style.top = y + 'px';
+  screenEl.appendChild(r);
+  setTimeout(() => r.remove(), 650);
+}
+async function moveAndTap(sel, { press = 120, after = 160, dx = 0, dy = 0 } = {}) {
+  const p = await moveTo(sel, { dx, dy });
+  await sleep(120);
+  const rr = centerOf(sel);
+  rippleAt(rr.x + dx, rr.y + dy);
+  pointer.classList.add('tap');
+  await sleep(90);
+  pointer.classList.remove('tap');
+  await sleep(after);
+}
+async function hidePointer() {
+  pointer.classList.remove('show');
+  await sleep(200);
+}
+async function pressEl(sel, ms = 140) {
+  const el = $(sel);
+  el.classList.add('pressed');
+  await sleep(ms);
+  el.classList.remove('pressed');
+}
+
+/* ---------------- 界面状态操作 ---------------- */
+function setEditor(show) {
+  $('#editor').classList.toggle('show', show);
+  return sleep(380);
+}
+function setPerm(show) {
+  $('#permDialog').classList.toggle('show', show);
+  return sleep(240);
+}
+function setOverlay(show) {
+  const o = $('#voiceOverlay');
+  o.classList.toggle('show', show);
+  if (!show) o.classList.remove('live');
+  return sleep(220);
+}
+let voiceTimer = null;
+function startProgress() {
+  const bar = $('#vProg');
+  const inner = bar.querySelector('i');
+  bar.classList.remove('warn');
+  const t0 = performance.now();
+  clearInterval(voiceTimer);
+  voiceTimer = setInterval(() => {
+    const frac = Math.min(1, (performance.now() - t0) / 15000);
+    inner.style.width = Math.max(2, frac * 100).toFixed(1) + '%';
+    bar.classList.toggle('warn', frac >= 0.85);
+  }, 80);
+}
+function stopProgress() { clearInterval(voiceTimer); voiceTimer = null; }
+async function typeTranscript(full, { placeholder = '请说出记账内容，例如「买菜 5 元」', stepMs = 170, markdown = null } = {}) {
+  const t = $('#vText');
+  t.classList.add('empty');
+  t.textContent = placeholder;
+  for (let i = 1; i <= full.length; i++) {
+    await sleep(stepMs);
+    t.textContent = full.slice(0, i);
+    t.classList.remove('empty');
+  }
+  return full;
+}
+function setOverlayIdle() {
+  $('#vTitle').textContent = '正在聆听';
+  $('#vWave').classList.remove('stopped');
+  $('#voiceOverlay').classList.remove('live');
+  $('#vHint').textContent = '按住说话 · 松开结束 · 最长 15 秒';
+  $('#vCancel').classList.remove('hide');
+  $('#vText').className = 'v-text empty';
+  $('#vText').textContent = '请说出记账内容，例如「买菜 5 元」';
+  $('#vProg').querySelector('i').style.width = '2%';
+}
+function setFinishingState() {
+  $('#vTitle').textContent = '正在识别…';
+  $('#voiceOverlay').classList.remove('live');
+  $('#vCancel').classList.add('hide');
+  $('#vHint').textContent = '识别完成后自动解析，金额清楚才跳转记一笔';
+  stopProgress();
+  $('#vProg').querySelector('i').style.width = '38%';
+}
+function showEditorSnack(msg, action = '', show = true) {
+  const el = $('#editorSnack');
+  el.querySelector('.msg').textContent = msg;
+  const a = el.querySelector('.action');
+  a.textContent = action;
+  a.style.display = action ? '' : 'none';
+  el.classList.toggle('show', show);
+}
+function showBillsSnack(msg, action = '撤销', show = true) {
+  const el = $('#billsSnack');
+  el.querySelector('.msg').textContent = msg;
+  const a = el.querySelector('.action');
+  a.textContent = action;
+  a.style.display = action ? '' : 'none';
+  el.classList.toggle('show', show);
+}
+function selectCategory(name) {
+  $$('#catGrid .tile').forEach(el => el.classList.toggle('sel', el.dataset.cat === name));
+}
+function setEditorFields({ amount, hint, category, account = '现金', date = '今天', time = '15:02', note = '', canSave = false, dimAmount = false, catNote = '' }) {
+  const amt = $('#edAmount');
+  amt.textContent = amount;
+  amt.classList.toggle('dim', !!dimAmount);
+  $('#edHint').textContent = hint;
+  selectCategory(category || '');
+  const pills = $$('.meta-row .pill');
+  pills[0].querySelector('.pv').textContent = account;
+  pills[1].querySelector('.pv').textContent = date;
+  pills[2].querySelector('.pv').textContent = time;
+  const n = $('#edNote');
+  n.textContent = note || '备注（选填，最多 100 字）';
+  n.classList.toggle('ph', !note);
+  $('#edOk').classList.toggle('off', !canSave);
+  $('#keySave').classList.toggle('off', !canSave);
+  const cn = $('#catNote');
+  cn.textContent = catNote;
+  cn.classList.toggle('show', !!catNote);
+  $('#catGrid').querySelectorAll('.tile.add .lbl')[0].textContent = '新建';
+}
+function updateSummary() {
+  state.balance = state.income - state.expense;
+  $('#heroExpense').textContent = fmtMoney(state.expense);
+  $('#heroBalance').textContent = fmtMoney(state.balance);
+  $('#todaySum').textContent = '支出 ' + fmtMoney(state.todaySum);
+}
+function addBillRow(item) {
+  state.expense += item.amount;
+  state.todaySum += item.amount;
+  state.saved += 1;
+  updateSummary();
+  const wrap = document.createElement('div');
+  wrap.innerHTML = txnRow(item, true);
+  $('#todayRows').prepend(wrap.firstElementChild);
+}
+async function tapKey(key) {
+  const el = $(`.key[data-k="${key === 'save' ? 'save' : key}"]`);
+  const p = await moveTo(`.key[data-k="${key === 'save' ? 'save' : key}"]`, { wait: 380 });
+  await sleep(100);
+  rippleAt(p.x, p.y);
+  pointer.classList.add('tap');
+  el.classList.add('pressed');
+  await sleep(110);
+  pointer.classList.remove('tap');
+  await sleep(90);
+  el.classList.remove('pressed');
+}
+
+/* ---------------- 脚本 ---------------- */
+let scriptT0 = 0;
+let rafId = null;
+function tick() {
+  updateTimeline(performance.now() - scriptT0);
+  rafId = requestAnimationFrame(tick);
+}
+async function chapter(idx, fn) {
+  renderChapter(idx);
+  const start = performance.now();
+  await fn();
+  const used = performance.now() - start;
+  const remain = CHAPTERS[idx].dur - used;
+  console.log('[chapter]', CHAPTERS[idx].id, 'used=' + Math.round(used), 'plan=' + CHAPTERS[idx].dur);
+  if (remain > 0) await sleep(remain);
+}
+
+async function runScript() {
+  scriptT0 = performance.now();
+  window.__runStart = Date.now();
+  window.__total = TOTAL;
+  tick();
+
+  /* ---------- 开场 ---------- */
+  await chapter(0, async () => {
+    await hidePointer();
+  });
+
+  /* ---------- 步骤 1：首页入口 ---------- */
+  await chapter(1, async () => {
+    await moveTo('#voiceFab', { wait: 500 });
+    await sleep(900);
+    const p = centerOf('#voiceFab');
+    rippleAt(p.x, p.y);
+    $('#voiceFab').classList.add('pressed');
+    pointer.classList.add('tap');
+    await sleep(260);
+    $('#voiceFab').classList.remove('pressed');
+    pointer.classList.remove('tap');
+    await sleep(300);
+    await hidePointer();
+    await sleep(300);
+  });
+
+  /* ---------- 步骤 2：按住说话与首次授权 ---------- */
+  await chapter(2, async () => {
+    await sleep(300);
+    // 首次按住：还没有麦克风权限 → 弹系统权限
+    await moveTo('#voiceFab', { wait: 360 });
+    await sleep(200);
+    {
+      const p = centerOf('#voiceFab');
+      rippleAt(p.x, p.y);
+      pointer.classList.add('tap');
+      await sleep(140);
+      pointer.classList.remove('tap');
+    }
+    await setPerm(true);
+    await sleep(480);
+    await moveAndTap('#permAllow', { press: 140, after: 180, dx: 96 });
+    await setPerm(false);
+    showBillsSnack('已允许使用麦克风，请按住语音按钮说话，说完松手', '', true);
+    await sleep(1200);
+    showBillsSnack('', '', false);
+    await sleep(160);
+    // 再次按住：这次真的开始录音（手指保持按住）
+    await moveTo('#voiceFab', { wait: 300 });
+    await sleep(140);
+    {
+      const p = centerOf('#voiceFab');
+      rippleAt(p.x, p.y);
+      $('#voiceFab').classList.add('pressed');
+      pointer.classList.add('tap');
+    }
+    setOverlayIdle();
+    await setOverlay(true);
+    startProgress();
+    $('#voiceOverlay').classList.add('live');
+    await sleep(320);
+    await typeTranscript('今天打车去机场花了45块', { stepMs: 150 });
+    await sleep(420);
+    // 手指仍按住，进入下一章才松开
+  });
+
+  /* ---------- 步骤 3：松开 → 识别 → 解析 → 跳转 ---------- */
+  await chapter(3, async () => {
+    // 松开手指
+    $('#voiceFab').classList.remove('pressed');
+    pointer.classList.remove('tap');
+    {
+      const p = centerOf('#voiceFab');
+      rippleAt(p.x, p.y);
+    }
+    setFinishingState();
+    await sleep(950);
+    // 解析清楚：遮罩关闭 → 自动跳转记一笔并预填
+    await setOverlay(false);
+    stopProgress();
+    await hidePointer();
+    showBillsSnack('', '', false);
+    await setEditor(true);
+    setEditorFields({
+      amount: '45.00', hint: '', category: '交通', account: '现金', date: '今天', time: '15:02',
+      note: '打车去机场', canSave: true
+    });
+    showEditorSnack('已按语音预填，请核对后点「保存」记账', '', true);
+    await sleep(1200);
+  });
+
+  /* ---------- 步骤 4：预填不入账 ---------- */
+  await chapter(4, async () => {
+    // 指针逐个字段示意核对（偏移到字段边侧，避免遮住回填内容）
+    await moveTo('#amtBox', { wait: 420, dx: 92 });
+    await sleep(360);
+    await moveTo('#catGrid .tile.sel .ico-box', { wait: 420, dx: 34 });
+    await sleep(360);
+    await moveTo('#pillAccount', { wait: 420, dx: 48 });
+    await sleep(360);
+    await moveTo('#noteRow', { wait: 420, dx: 110 });
+    await sleep(520);
+    await hidePointer();
+    await sleep(300);
+  });
+
+  /* ---------- 步骤 5：核对并保存 ---------- */
+  await chapter(5, async () => {
+    const spots = [
+      ['#amtBox', 92], ['#catGrid .tile.sel', 34], ['#pillAccount', 48], ['#pillDate', 46], ['#noteRow', 110]
+    ];
+    for (const [target, dx] of spots) {
+      await moveTo(target, { wait: 340, dx });
+      $(target).classList.add('spot');
+      await sleep(210);
+      $(target).classList.remove('spot');
+    }
+    await tapKey('save');
+    $('#edOk').classList.add('off');
+    $('#keySave').classList.add('off');
+    showEditorSnack('', '', false);
+    await sleep(300);
+    await hidePointer();
+    await setEditor(false);
+    addBillRow({ cat: '交通', time: '15:02', account: '现金', note: '打车去机场', amount: 45.00 });
+    setLedger(true, '账本：已入账 1 笔');
+    applyFlow({ done: [0, 1, 2, 3], active: [4] });
+    await sleep(260);
+    showBillsSnack('已记一笔 ¥45.00', '撤销', true);
+    await sleep(700);
+    await moveTo('#todayRows .txn', { wait: 440 });
+    await sleep(1600);
+    const actionEl = $('#billsSnack .action');
+    const r = actionEl.getBoundingClientRect(); const sr = screenEl.getBoundingClientRect(); const k = sr.width / 412;
+    pointer.style.left = ((r.left - sr.left) / k + r.width / k / 2) + 'px';
+    pointer.style.top = ((r.top - sr.top) / k + r.height / k / 2) + 'px';
+    await sleep(1000);
+    await hidePointer();
+    await sleep(160);
+    showBillsSnack('', '', false);
+  });
+
+  /* ---------- 步骤 6：没说清金额 → 留在首页 ---------- */
+  await chapter(6, async () => {
+    await sleep(160);
+    // 再次按住说话：这次内容不含金额
+    await moveTo('#voiceFab', { wait: 340 });
+    await sleep(140);
+    {
+      const p = centerOf('#voiceFab');
+      rippleAt(p.x, p.y);
+      $('#voiceFab').classList.add('pressed');
+      pointer.classList.add('tap');
+    }
+    setOverlayIdle();
+    await setOverlay(true);
+    startProgress();
+    $('#voiceOverlay').classList.add('live');
+    await sleep(260);
+    await typeTranscript('中午和同事吃饭', { stepMs: 150 });
+    await sleep(280);
+    // 松开
+    $('#voiceFab').classList.remove('pressed');
+    pointer.classList.remove('tap');
+    setFinishingState();
+    await sleep(820);
+    // 解析不出唯一金额：不跳转，留在首页提示
+    await setOverlay(false);
+    stopProgress();
+    await hidePointer();
+    await sleep(160);
+    showBillsSnack('没听清金额，请按住「语音记账」再说一次，或点「＋」手动记账', '', true);
+    await sleep(2000);
+    showBillsSnack('', '', false);
+    await sleep(200);
+    // 点「＋」手动补记
+    await moveAndTap('#addFab', { press: 130, after: 240 });
+    await hidePointer();
+    await setEditor(true);
+    showEditorSnack('', '', false);
+    setEditorFields({ amount: '0.00', hint: '输入金额，支持 ＋ − 简单计算', category: '', time: '15:03', canSave: false, dimAmount: true });
+    await sleep(280);
+    await tapKey('3');
+    $('#edAmount').textContent = '3';
+    $('#edAmount').classList.remove('dim');
+    $('#edHint').textContent = '';
+    await sleep(130);
+    await tapKey('8');
+    $('#edAmount').textContent = '38';
+    $('#edHint').textContent = '';
+    $('#edOk').classList.remove('off');
+    $('#keySave').classList.remove('off');
+    await sleep(260);
+    await tapKey('save');
+    $('#edOk').classList.add('off');
+    $('#keySave').classList.add('off');
+    await sleep(260);
+    await hidePointer();
+    await setEditor(false);
+    addBillRow({ cat: '餐饮', time: '15:03', account: '现金', note: '中午和同事吃饭', amount: 38.00 });
+    setLedger(true, '账本：已入账 2 笔');
+    applyFlow({ done: [0, 1, 2, 3], active: [4] });
+    await sleep(220);
+    showBillsSnack('已记一笔 ¥38.00', '撤销', true);
+    await sleep(900);
+    await moveTo('#todayRows .txn', { wait: 380 });
+    await sleep(700);
+    await hidePointer();
+    showBillsSnack('', '', false);
+    await sleep(120);
+  });
+
+  /* ---------- 步骤 7：引擎不可用（standard 版） ---------- */
+  await chapter(7, async () => {
+    // 按住再松开：不弹权限、不出遮罩，只在首页提示原因
+    await moveTo('#voiceFab', { wait: 340 });
+    await sleep(200);
+    {
+      const p = centerOf('#voiceFab');
+      rippleAt(p.x, p.y);
+      $('#voiceFab').classList.add('pressed');
+      pointer.classList.add('tap');
+      await sleep(360);
+      $('#voiceFab').classList.remove('pressed');
+      pointer.classList.remove('tap');
+    }
+    await sleep(320);
+    showBillsSnack('当前离线语音识别不可用：标准版需设备已安装中文离线语音包（Android 13+），可改用内置离线模型的 voice 版，或继续手动记账', '', true);
+    await sleep(2500);
+    showBillsSnack('', '', false);
+    await hidePointer();
+    await sleep(160);
+    // 手动记账仍可用
+    await moveAndTap('#addFab', { press: 130, after: 260 });
+    await hidePointer();
+    await setEditor(true);
+    showEditorSnack('', '', false);
+    setEditorFields({ amount: '0.00', hint: '输入金额，支持 ＋ − 简单计算', category: '', time: '15:04', canSave: false, dimAmount: true });
+    await sleep(260);
+    await tapKey('1');
+    $('#edAmount').textContent = '1';
+    $('#edAmount').classList.remove('dim');
+    $('#edHint').textContent = '';
+    await sleep(110);
+    await tapKey('2');
+    $('#edAmount').textContent = '12.00';
+    $('#edHint').textContent = '';
+    $('#edOk').classList.remove('off');
+    $('#keySave').classList.remove('off');
+    await sleep(600);
+    await hidePointer();
+    await sleep(300);
+  });
+
+  /* ---------- 收尾 ---------- */
+  await chapter(8, async () => {
+    showEditorSnack('', '', false);
+    await hidePointer();
+    await setEditor(false);
+    await sleep(300);
+  });
+
+  cancelAnimationFrame(rafId);
+  updateTimeline(TOTAL);
+  window.__done = true;
+}
+
+/* ---------------- 启动 ---------------- */
+const params = new URLSearchParams(location.search);
+if (params.get('record') === '1' || params.get('play') === '1') {
+  const delay = params.get('record') === '1' ? 250 : 120;
+  setTimeout(() => { runScript(); }, delay);
+} else {
+  $('#gate').classList.add('show');
+  renderChapter(0);
+  $('#gateBtn').addEventListener('click', () => {
+    $('#gate').classList.remove('show');
+    location.search = '?play=1';
+  });
+}
+</script>
+</body>
+</html>
